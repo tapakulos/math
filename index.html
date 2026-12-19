@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Math Tycoon: Edición Papata v4</title>
+  <style>
+    :root {
+      --bg: #1e293b;
+      --panel: #0f172a;
+      --text: #f8fafc;
+      --accent: #38bdf8;
+      --gold: #facc15;
+      --ok: #22c55e;
+      --ultra: #d946ef;
+      --turbo: #fb923c;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      transition: background 0.3s ease;
+    }
+
+    /* PATATA GRÁFICO */
+    body.gfx-patata { background: #222; }
+    body.gfx-patata * {
+      box-shadow: none !important;
+      text-shadow: none !important;
+      animation: none !important;
+      transition: none !important;
+      border-radius: 0 !important;
+    }
+    body.gfx-patata .node,
+    body.gfx-patata .sigma-core {
+      background: #444 !important;
+      border: 2px solid #999 !important;
+    }
+    body.gfx-patata .path { background: #666 !important; }
+
+    /* ULTRA GRÁFICO */
+    body.gfx-ultra {
+      background: radial-gradient(circle at center, #3b0764 0%, #09090b 75%);
+    }
+    body.gfx-ultra .node {
+      box-shadow: 0 0 25px rgba(217, 70, 239, 0.7), inset 0 0 15px rgba(56, 189, 248, 0.4);
+      border-color: #f0abfc;
+    }
+    body.gfx-ultra .sigma-core {
+      box-shadow: 0 0 50px #d946ef, 0 0 90px #38bdf8;
+      animation: pulseUltra 1.2s infinite alternate;
+    }
+    body.gfx-ultra .path {
+      background: linear-gradient(90deg, #38bdf8, #d946ef, #facc15);
+      box-shadow: 0 0 12px #d946ef;
+    }
+    @keyframes pulseUltra {
+      from { transform: translate(-50%, -50%) scale(1); }
+      to { transform: translate(-50%, -50%) scale(1.1); }
+    }
+
+    header {
+      background: rgba(15, 23, 42, 0.94);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #334155;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.86rem;
+    }
+    .stat-pill {
+      background: #1e293b;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid #475569;
+    }
+    .stat-pill span { color: var(--gold); }
+
+    .gfx-controls {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-weight: 700;
+      color: white;
+      background: #334155;
+    }
+    button:active { transform: scale(0.96); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.active { outline: 2px solid var(--gold); }
+    .btn-patata { background: #78350f; }
+    .btn-normal { background: #0284c7; }
+    .btn-ultra { background: #a21caf; }
+    .btn-reset { background: #991b1b; }
+
+    .countdown-banner {
+      text-align: center;
+      padding: 7px;
+      background: rgba(250, 204, 21, 0.12);
+      border-bottom: 1px solid rgba(250, 204, 21, 0.35);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    /* BARRA DE TURBO */
+    .turbo-wrap {
+      max-width: 960px;
+      margin: 10px auto 0;
+      padding: 0 12px;
+    }
+    .turbo-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--turbo);
+    }
+    .turbo-bar {
+      width: 100%;
+      height: 14px;
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .turbo-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f97316, #facc15);
+      transition: width 0.25s ease;
+    }
+
+    .map-container {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      height: 580px;
+      margin: 14px auto;
+      background: rgba(15, 23, 42, 0.45);
+      border: 2px solid #334155;
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    .path {
+      position: absolute;
+      height: 8px;
+      background: #475569;
+      transform-origin: left center;
+      z-index: 1;
+      border-radius: 4px;
+    }
+
+    .sigma-core {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 106px;
+      height: 106px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      border: 4px solid #e0f2fe;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.8rem;
+      font-weight: 900;
+      z-index: 3;
+      cursor: pointer;
+    }
+    .sigma-core small { font-size: 0.62rem; margin-top: -6px; }
+
+    .node {
+      position: absolute;
+      width: 162px;
+      padding: 10px;
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 2px solid #475569;
+      border-radius: 14px;
+      text-align: center;
+      z-index: 4;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+    }
+    .node.locked {
+      border-style: dashed;
+      border-color: var(--gold);
+      opacity: 0.85;
+    }
+    .node h3 { margin: 0 0 3px; font-size: 0.88rem; color: var(--accent); }
+    .node p { margin: 0; font-size: 0.74rem; color: #cbd5e1; }
+
+    /* Posiciones de las 7 bases alrededor de ∑ */
+    #node-math    { top: 18px;  left: 50%; transform: translateX(-50%); }
+    #node-upgrade { top: 24%;   left: 18px; }
+    #node-rebirth { top: 24%;   right: 18px; }
+    #node-ultra   { top: 56%;   left: 18px; }
+    #node-ach     { top: 56%;   right: 18px; }
+    #node-base6   { bottom: 18px; left: 22%; }
+    #node-base7   { bottom: 18px; right: 22%; }
+
+    .panel {
+      max-width: 960px;
+      margin: 0 auto 30px;
+      padding: 18px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 2px solid #334155;
+      border-radius: 14px;
+    }
+    .panel h2 { margin-top: 0; color: var(--gold); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: #1e293b;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+    }
+    .card button { width: 100%; margin-top: 8px; background: var(--ok); }
+
+    input[type="number"] {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: white;
+      font-size: 1rem;
+      width: 125px;
+    }
+
+    .ach-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #1e293b;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      border-left: 4px solid #64748b;
+    }
+    .ach-item.done {
+      border-left-color: var(--ok);
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    @media (max-width: 650px) {
+      .map-container { height: 610px; }
+      .node { width: 132px; padding: 7px; }
+      #node-upgrade { top: 21%; left: 8px; }
+      #node-rebirth { top: 21%; right: 8px; }
+      #node-ultra   { top: 53%; left: 8px; }
+      #node-ach     { top: 53%; right: 8px; }
+      #node-base6   { bottom: 14px; left: 8px; }
+      #node-base7   { bottom: 14px; right: 8px; }
+    }
+  </style>
+</head>
+<body class="gfx-normal">
+
+  <header>
+    <div class="stats">
+      <div class="stat-pill">Puntos: <span id="ui-points">0</span></div>
+      <div class="stat-pill">Mult: <span id="ui-mult">x1</span></div>
+      <div class="stat-pill">Racha: <span id="ui-streak">0</span></div>
+      <div class="stat-pill">Renac.: <span id="ui-rebirth">0</span></div>
+      <div class="stat-pill">Ultra: <span id="ui-ultra">0</span></div>
+    </div>
+    <div class="gfx-controls">
+      <button class="btn-patata" id="btn-patata" onclick="setGfx('patata')">Patata Gráfico</button>
+      <button class="btn-normal active" id="btn-normal" onclick="setGfx('normal')">Normal Gráfico</button>
+      <button class="btn-ultra" id="btn-ultra" disabled>Ultra (08:00)</button>
+      <button class="btn-reset" onclick="resetGame()">Reiniciar</button>
+    </div>
+  </header>
+
+  <div class="countdown-banner" id="update-countdown">
+    Actualización 1 (21 de diciembre): cargando...
+  </div>
+
+  <div class="turbo-wrap">
+    <div class="turbo-label">
+      <span>⚡ Barra de Turbo (requiere racha 5 para x1.5)</span>
+      <span id="turbo-status">0 / 5 racha</span>
+    </div>
+    <div class="turbo-bar">
+      <div class="turbo-fill" id="turbo-fill"></div>
+    </div>
+  </div>
+
+  <div class="map-container" id="map">
+    <div class="sigma-core" onclick="clickSigma()">∑<small>CLICK</small></div>
+    <div class="node" id="node-math" onclick="openTab('math')"><h3>1. Base Matemática</h3><p>Operaciones + racha</p></div>
+    <div class="node" id="node-upgrade" onclick="openTab('upgrade')"><h3>2. Base Mejoras</h3><p>6 mejoras disponibles</p></div>
+    <div class="node" id="node-rebirth" onclick="openTab('rebirth')"><h3>3. Renacimiento</h3><p>1500, 3500, 5500...</p></div>
+    <div class="node" id="node-ultra" onclick="openTab('ultra')"><h3>4. Ultra Renac.</h3><p>Desde 10 renacimientos</p></div>
+    <div class="node" id="node-ach" onclick="openTab('ach')"><h3>5. Base Logros</h3><p>Metas y recompensas</p></div>
+    <div class="node locked" id="node-base6" onclick="openTab('base6')"><h3>6. Laboratorio ∑</h3><p>Actualización 21 Dic</p></div>
+    <div class="node locked" id="node-base7" onclick="openTab('base7')"><h3>7. Portal Papata</h3><p>Actualización 21 Dic</p></div>
+  </div>
+
+  <div class="panel" id="panel-content"></div>
+
+  <script>
+    const STORAGE_KEY = 'math_tycoon_papata_v4';
+    const ULTRA_CYCLE_MS = 8 * 60 * 1000;  // 8 minutos
+    const ULTRA_ACTIVE_MS = 10 * 1000;     // 10 segundos
+    const UPDATE_TARGET_MS = new Date('2026-12-21T00:00:00').getTime();
+
+    function defaultState() {
+      const now = Date.now();
+      return {
+        points: 0,
+        ppc: 1,
+        pps: 0,
+        streak: 0,
+        rebirths: 0,
+        ultraRebirths: 0,
+        solved: 0,
+        gfxMode: 'normal',
+        ultraNextStart: now + ULTRA_CYCLE_MS,
+        ultraActiveUntil: 0,
+        lastTick: now,
+        upgrades: {
+          click: 0,
+          auto: 0,
+          book: 0,
+          combo: 0,
+          reactor: 0,
+          papataBoost: 0
+        },
+        achievements: {}
+      };
+    }
+
+    let state = loadState();
+    let currentTab = 'math';
+    let currentQ = { a: 2, b: 3, op: '+', ans: 5 };
+
+    function loadState() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!raw) return defaultState();
+        const base = defaultState();
+        return {
+          ...base,
+          ...raw,
+          upgrades: { ...base.upgrades, ...(raw.upgrades || {}) },
+          achievements: { ...(raw.achievements || {}) }
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function resetGame() {
+      if (!confirm('¿Reiniciar todo tu progreso y mejoras?')) return;
+      state = defaultState();
+      save();
+      applyGfxClass();
+      newQuestion();
+      renderTab();
+      updateUI();
+    }
+
+    function isUpdateUnlocked(now = Date.now()) {
+      return now >= UPDATE_TARGET_MS;
+    }
+
+    function isUltraActive(now = Date.now()) {
+      return now < state.ultraActiveUntil;
+    }
+
+    function isTurboActive() {
+      return state.streak >= 5;
+    }
+
+    // Costos progresivos solicitados
+    function getRebirthCost() {
+      return 1500 + state.rebirths * 2000; // 1500, 3500, 5500, 7500...
+    }
+
+    function getUltraRebirthReq() {
+      return {
+        rebirths: 10 + state.ultraRebirths * 2,       // 10, 12, 14...
+        points: 50000 * (state.ultraRebirths + 1)     // 50k, 100k, 150k...
+      };
+    }
+
+    function getMultiplier(now = Date.now()) {
+      const rebirthMult = Math.pow(2, state.rebirths) * Math.pow(5, state.ultraRebirths);
+      const streakMult = 1 + Math.min(state.streak, 20) * (0.05 + state.upgrades.combo * 0.03);
+      const papataMult = 1 + state.upgrades.papataBoost * 0.25;
+      const turboMult = isTurboActive() ? 1.5 : 1;
+      const ultraEventMult = isUltraActive(now) ? 3 : 1;
+      return Number((rebirthMult * streakMult * papataMult * turboMult * ultraEventMult).toFixed(2));
+    }
+
+    function applyGfxClass() {
+      const now = Date.now();
+      const mode = isUltraActive(now) && state.gfxMode === 'ultra' ? 'ultra' : state.gfxMode;
+      document.body.className = 'gfx-' + mode;
+      document.getElementById('btn-patata').classList.toggle('active', mode === 'patata');
+      document.getElementById('btn-normal').classList.toggle('active', mode === 'normal');
+      document.getElementById('btn-ultra').classList.toggle('active', mode === 'ultra');
+    }
+
+    function setGfx(mode) {
+      if (mode === 'ultra' && !isUltraActive()) return;
+      state.gfxMode = mode;
+      applyGfxClass();
+      save();
+    }
+
+    function formatTime(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function syncTimersAndIncome() {
+      const now = Date.now();
+
+      const elapsedSec = Math.min(3600, Math.max(0, (now - (state.lastTick || now)) / 1000));
+      if (state.pps > 0 && elapsedSec > 0) {
+        state.points += state.pps * elapsedSec * getMultiplier(now);
+      }
+      state.lastTick = now;
+
+      if (now >= state.ultraActiveUntil && now >= state.ultraNextStart) {
+        state.ultraActiveUntil = now + ULTRA_ACTIVE_MS;
+        state.ultraNextStart = state.ultraActiveUntil + ULTRA_CYCLE_MS;
+        state.gfxMode = 'ultra';
+      }
+
+      if (!isUltraActive(now) && state.gfxMode === 'ultra') {
+        state.gfxMode = 'normal';
+      }
+
+      const ultraBtn = document.getElementById('btn-ultra');
+      if (isUltraActive(now)) {
+        const left = state.ultraActiveUntil - now;
+        ultraBtn.disabled = false;
+        ultraBtn.textContent = `ULTRA ACTIVO (${Math.ceil(left / 1000)}s) x3`;
+      } else {
+        const nextIn = state.ultraNextStart - now;
+        ultraBtn.disabled = true;
+        ultraBtn.textContent = `Ultra (${formatTime(nextIn)})`;
+      }
+
+      const diff = UPDATE_TARGET_MS - now;
+      const banner = document.getElementById('update-countdown');
+      if (diff <= 0) {
+        banner.textContent = '🎉 ¡Actualización 1 (21 Dic) desbloqueada! Bases 6 y 7 abiertas.';
+        document.getElementById('node-base6').classList.remove('locked');
+        document.getElementById('node-base7').classList.remove('locked');
+      } else {
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff / 3600000) % 24);
+        const m = Math.floor((diff / 60000) % 60);
+        const s = Math.floor((diff / 1000) % 60);
+        banner.textContent = `⏳ Actualización 1 (21 Dic) — Bases 6 y 7: faltan ${d}d ${h}h ${m}m ${s}s`;
+      }
+
+      applyGfxClass();
+      save();
+    }
+
+    function clickSigma() {
+      state.points += state.ppc * getMultiplier();
+      updateUI();
+      save();
+    }
+
+    function newQuestion() {
+      const ops = ['+', '-', '*'];
+      const op = ops[Math.floor(Math.random() * ops.length)];
+      let a = Math.floor(Math.random() * 14) + 1;
+      let b = Math.floor(Math.random() * 14) + 1;
+      if (op === '-' && b > a) [a, b] = [b, a];
+      const ans = op === '+' ? a + b : op === '-' ? a - b : a * b;
+      currentQ = { a, b, op, ans };
+    }
+
+    function submitAnswer() {
+      const input = document.getElementById('math-ans');
+      const msg = document.getElementById('math-msg');
+      const val = Number(input.value);
+      if (val === currentQ.ans) {
+        state.streak++;
+        const reward = Math.floor((15 + state.streak * 3) * getMultiplier());
+        state.points += reward;
+        state.solved++;
+        newQuestion();
+        renderTab();
+        document.getElementById('math-msg').textContent =
+          `✅ ¡Correcto! +${reward} pts (Racha ${state.streak}${isTurboActive() ? ' • TURBO x1.5!' : ''})`;
+      } else {
+        state.streak = 0;
+        msg.textContent = '❌ Incorrecto, racha reiniciada';
+      }
+      updateUI();
+      save();
+    }
+
+    const upgradeDefs = [
+      { key: 'click',       name: 'Lápiz ∑ (+2 Clic)',        base: 25,   growth: 1.55, apply: () => { state.ppc += 2; } },
+      { key: 'auto',        name: 'Calculadora (+2/seg)',     base: 60,   growth: 1.65, apply: () => { state.pps += 2; } },
+      { key: 'book',        name: 'Libro ∑ (+10 Clic)',       base: 200,  growth: 1.85, apply: () => { state.ppc += 10; } },
+      { key: 'reactor',     name: 'Núcleo ∑ (+12/seg)',       base: 450,  growth: 1.9,  apply: () => { state.pps += 12; } },
+      { key: 'combo',       name: 'Racha Pro (+3% racha)',    base: 300,  growth: 1.8,  apply: () => {} },
+      { key: 'papataBoost', name: 'Papata Extra (+25% mult)', base: 1200, growth: 2.1,  apply: () => {} }
+    ];
+
+    function getUpgradeCost(def) {
+      return Math.floor(def.base * Math.pow(def.growth, state.upgrades[def.key]));
+    }
+
+    function buyUpgrade(key) {
+      const def = upgradeDefs.find(u => u.key === key);
+      const cost = getUpgradeCost(def);
+      if (state.points < cost) return;
+      state.points -= cost;
+      state.upgrades[key]++;
+      def.apply();
+      renderTab();
+      updateUI();
+      save();
+    }
+
+    function doRebirth() {
+      const cost = getRebirthCost();
+      if (state.points < cost) return;
+      state.points = 0;
+      state.ppc = 1;
+      state.pps = 0;
+      state.streak = 0;
+      state.upgrades = { click: 0, auto: 0, book: 0, combo: 0, reactor: 0, papataBoost: 0 };
+      state.rebirths++;
+      renderTab();
+      updateUI();
+      save();
+    }
+
+    function doUltraRebirth() {
+      const req = getUltraRebirthReq();
+      if (state.rebirths < req.rebirths || state.points < req.points) return;
+      state.points = 0;
+      state.ppc = 1;
+      state.pps = 0;
+      state.streak = 0;
+      state.rebirths = 0;
+      state.upgrades = { click: 0, auto: 0, book: 0, combo: 0, reactor: 0, papataBoost: 0 };
+      state.ultraRebirths++;
+      renderTab();
+      updateUI();
+      save();
+    }
+
+    const achList = [
+      { id: 's1',  name: 'Primer paso',         desc: 'Resuelve 1 operación',        check: () => state.solved >= 1 },
+      { id: 's15', name: 'Cerebro ∑',           desc: 'Resuelve 15 operaciones',       check: () => state.solved >= 15 },
+      { id: 'st5', name: 'Turbo Activo',        desc: 'Llega a racha 5 (Turbo 1.5x)',  check: () => state.streak >= 5 },
+      { id: 'p5k', name: 'Millonario Papata',   desc: 'Consigue 5,000 puntos',         check: () => state.points >= 5000 },
+      { id: 'r1',  name: 'Renacido',            desc: 'Haz 1 Renacimiento (1500 pts)', check: () => state.rebirths >= 1 },
+      { id: 'u1',  name: 'Dios de las Papitas', desc: 'Haz 1 Ultra Renacimiento',      check: () => state.ultraRebirths >= 1 }
+    ];
+
+    function checkAchievements() {
+      achList.forEach(a => {
+        if (!state.achievements[a.id] && a.check()) state.achievements[a.id] = true;
+      });
+    }
+
+    function updateUI() {
+      checkAchievements();
+      document.getElementById('ui-points').textContent = Math.floor(state.points);
+      document.getElementById('ui-mult').textContent = 'x' + getMultiplier();
+      document.getElementById('ui-streak').textContent = state.streak;
+      document.getElementById('ui-rebirth').textContent = state.rebirths;
+      document.getElementById('ui-ultra').textContent = state.ultraRebirths;
+
+      // Actualizar Barra de Turbo
+      const pct = Math.min(100, (state.streak / 5) * 100);
+      document.getElementById('turbo-fill').style.width = pct + '%';
+      document.getElementById('turbo-status').textContent =
+        isTurboActive() ? '🔥 ACTIVO (x1.5 mult)' : `${state.streak} / 5 racha`;
+    }
+
+    function openTab(tab) {
+      currentTab = tab;
+      renderTab();
+    }
+
+    function renderTab() {
+      const p = document.getElementById('panel-content');
+      if (currentTab === 'math') {
+        p.innerHTML = `
+          <h2>1. Base Matemática</h2>
+          <p>¿Cuánto es <strong>${currentQ.a} ${currentQ.op} ${currentQ.b}</strong>?</p>
+          <input type="number" id="math-ans" onkeydown="if(event.key==='Enter') submitAnswer()" />
+          <button onclick="submitAnswer()" style="background:#22c55e; margin-left:8px;">Responder</button>
+          <p id="math-msg" style="margin-top:10px; font-weight:700;"></p>
+        `;
+      } else if (currentTab === 'upgrade') {
+        p.innerHTML = `
+          <h2>2. Base de Mejoras (6 mejoras)</h2>
+          <div class="grid">
+            ${upgradeDefs.map(u => {
+              const cost = getUpgradeCost(u);
+              return `
+                <div class="card">
+                  <strong>${u.name}</strong> (Nv. ${state.upgrades[u.key]})
+                  <button onclick="buyUpgrade('${u.key}')" ${state.points < cost ? 'disabled' : ''}>
+                    Comprar (${cost})
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (currentTab === 'rebirth') {
+        const cost = getRebirthCost();
+        p.innerHTML = `
+          <h2>3. Base de Renacimiento</h2>
+          <p>Progresión: <strong>1,500 → 3,500 → 5,500 → ...</strong> (+2,000 cada vez). Otorga <strong>x2</strong> permanente.</p>
+          <button onclick="doRebirth()" style="background:#f59e0b;" ${state.points < cost ? 'disabled' : ''}>
+            Renacer (Costo: ${cost.toLocaleString()} pts)
+          </button>
+        `;
+      } else if (currentTab === 'ultra') {
+        const req = getUltraRebirthReq();
+        const ok = state.rebirths >= req.rebirths && state.points >= req.points;
+        p.innerHTML = `
+          <h2>4. Base de Ultra Renacimiento</h2>
+          <p>Requiere <strong>${req.rebirths} Renacimientos</strong> (tienes ${state.rebirths}) y <strong>${req.points.toLocaleString()} pts</strong>. Otorga <strong>x5</strong> permanente.</p>
+          <button onclick="doUltraRebirth()" style="background:#d946ef;" ${ok ? '' : 'disabled'}>
+            Ultra Renacer
+          </button>
+        `;
+      } else if (currentTab === 'ach') {
+        p.innerHTML = `<h2>5. Base de Logros</h2>` + achList.map(a => `
+          <div class="ach-item ${state.achievements[a.id] ? 'done' : ''}">
+            <span><strong>${a.name}</strong> — ${a.desc}</span>
+            <span>${state.achievements[a.id] ? '✅' : '🔒'}</span>
+          </div>
+        `).join('');
+      } else if (currentTab === 'base6') {
+        p.innerHTML = isUpdateUnlocked()
+          ? `<h2>6. Laboratorio ∑</h2><p>¡Desbloqueado en la Actualización 1 del 21 de diciembre! Aquí van los experimentos de multiplicador avanzado.</p>`
+          : `<h2>6. Laboratorio ∑ (Próximamente)</h2><p>Esta base se desbloquea en la <strong>Actualización 1 del 21 de diciembre</strong>.</p>`;
+      } else if (currentTab === 'base7') {
+        p.innerHTML = isUpdateUnlocked()
+          ? `<h2>7. Portal Papata</h2><p>¡Desbloqueado en la Actualización 1 del 21 de diciembre! Aquí se abren los portales a nuevos mapas.</p>`
+          : `<h2>7. Portal Papata (Próximamente)</h2><p>Esta base se desbloquea en la <strong>Actualización 1 del 21 de diciembre</strong>.</p>`;
+      }
+    }
+
+    function drawPaths() {
+      const map = document.getElementById('map');
+      map.querySelectorAll('.path').forEach(el => el.remove());
+      const center = document.querySelector('.sigma-core');
+      const mRect = map.getBoundingClientRect();
+      const cRect = center.getBoundingClientRect();
+      const cx = cRect.left - mRect.left + cRect.width / 2;
+      const cy = cRect.top - mRect.top + cRect.height / 2;
+
+      document.querySelectorAll('.node').forEach(node => {
+        const nRect = node.getBoundingClientRect();
+        const nx = nRect.left - mRect.left + nRect.width / 2;
+        const ny = nRect.top - mRect.top + nRect.height / 2;
+        const dist = Math.hypot(nx - cx, ny - cy);
+        const angle = Math.atan2(ny - cy, nx - cx) * (180 / Math.PI);
+
+        const path = document.createElement('div');
+        path.className = 'path';
+        path.style.width = `${dist}px`;
+        path.style.left = `${cx}px`;
+        path.style.top = `${cy - 4}px`;
+        path.style.transform = `rotate(${angle}deg)`;
+        map.appendChild(path);
+      });
+    }
+
+    window.addEventListener('resize', drawPaths);
+    window.addEventListener('orientationchange', () => setTimeout(drawPaths, 120));
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        syncTimersAndIncome();
+        updateUI();
+        drawPaths();
+      }
+    });
+
+    newQuestion();
+    syncTimersAndIncome();
+    updateUI();
+    renderTab();
+    drawPaths();
+    setInterval(() => {
+      syncTimersAndIncome();
+      updateUI();
+    }, 1000);
+  </script>
+</body>
+</html>
